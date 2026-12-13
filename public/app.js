@@ -500,10 +500,11 @@ async function profileView() {
   shell(`
     <div class="profile-head">
       <div class="cover">${u.coverVideoMediaId
-          ? `<video class="cover-video" src="/media/${u.coverVideoMediaId}" ${u.coverMediaId ? `poster="/media/${u.coverMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata" aria-label="Portada en movimiento"></video>`
-          : u.coverMediaId ? `<img src="/media/${u.coverMediaId}" alt="">` : ""}
+          ? `<video class="cover-video" style="${coverStyle(u)}" src="/media/${u.coverVideoMediaId}" ${u.coverMediaId ? `poster="/media/${u.coverMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata" aria-label="Portada en movimiento"></video>`
+          : u.coverMediaId ? `<img style="${coverStyle(u)}" src="/media/${u.coverMediaId}" alt="">` : ""}
         ${isMe ? `<button class="edit-cover" onclick="document.getElementById('coverFile').click()">📷 Foto de portada</button>
         <button class="edit-cover edit-cover-video" onclick="document.getElementById('coverVideoFile').click()">🎬 Video de portada</button>
+        ${(me.coverVideoMediaId || me.coverMediaId) ? `<button class="edit-cover edit-cover-adjust" onclick="openCoverEditor()">🎯 Ajustar portada</button>` : ""}
         <input id="coverFile" type="file" accept="image/*" style="display:none" onchange="saveCover(this)">
         <input id="coverVideoFile" type="file" accept="video/*" style="display:none" onchange="saveCoverVideoOnly(this)">` : ""}
       </div>
@@ -544,29 +545,94 @@ async function profileView() {
     <button class="ghost" onclick="logout()">Cerrar sesión</button>` : ""}`);
   if (isMe && me.founder) loadAdmin();
 }
-window.saveCover = async input => {
-  const file = input.files[0]; if (!file) return;
-  try { await api("/api/me/cover", { method: "POST", body: { dataUrl: await fileToDataUrl(file) } });
-    me = (await api("/api/me")).user; alert("✅ Portada guardada"); render();
-  } catch (e) { alert("No se pudo guardar la portada: " + e.message); }
+
+// ---------- Encuadre de portada según la toma: arrastrar + zoom ----------
+const coverStyle = u => `object-position:${u.coverPosX ?? 50}% ${u.coverPosY ?? 50}%;transform:scale(${u.coverZoom ?? 1});transform-origin:${u.coverPosX ?? 50}% ${u.coverPosY ?? 50}%`;
+let coverEdit = null;
+window.openCoverEditor = (file = null, kind = null, returnToEdit = false) => {
+  const isVideo = kind ? kind === "video" : !!me.coverVideoMediaId;
+  const src = file ? URL.createObjectURL(file)
+    : isVideo ? `/media/${me.coverVideoMediaId}` : `/media/${me.coverMediaId}`;
+  coverEdit = { file, isVideo, returnToEdit,
+    x: file ? 50 : (me.coverPosX ?? 50), y: file ? 50 : (me.coverPosY ?? 50),
+    zoom: file ? 1 : (me.coverZoom ?? 1) };
+  const el = document.createElement("div");
+  el.id = "coverEditor"; el.className = "cover-editor";
+  el.innerHTML = `<div class="cover-editor-card">
+    <h3 style="margin-top:0">🎯 Ajusta tu portada</h3>
+    <p class="muted">Arrastra ${isVideo ? "el video" : "la foto"} para encuadrarla según la toma y usa el zoom si quieres acercar.</p>
+    <div class="cover-frame" id="coverFrame">${isVideo
+      ? `<video id="coverFrameMedia" src="${src}" autoplay muted loop playsinline ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}"></video>`
+      : `<img id="coverFrameMedia" src="${src}" alt="">`}</div>
+    <label class="muted">Zoom</label>
+    <input id="coverZoom" type="range" min="1" max="3" step="0.01" value="${coverEdit.zoom}" oninput="coverZoomInput(this.value)">
+    <div class="row"><button class="ghost grow" onclick="closeCoverEditor()">Cancelar</button>
+    <button class="grow" id="coverSaveBtn" onclick="saveCoverEditor()">Guardar portada</button></div></div>`;
+  document.body.appendChild(el);
+  applyCoverFrame();
+  const frame = document.getElementById("coverFrame");
+  const pointers = new Map(); let lastDist = 0;
+  frame.addEventListener("pointerdown", e => { pointers.set(e.pointerId, e); frame.setPointerCapture(e.pointerId); });
+  frame.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId); pointers.set(e.pointerId, e);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (lastDist) { coverEdit.zoom = Math.min(3, Math.max(1, coverEdit.zoom * dist / lastDist));
+        document.getElementById("coverZoom").value = coverEdit.zoom; applyCoverFrame(); }
+      lastDist = dist; return;
+    }
+    const r = frame.getBoundingClientRect();
+    coverEdit.x = Math.min(100, Math.max(0, coverEdit.x - (e.clientX - prev.clientX) / r.width * 100 / coverEdit.zoom));
+    coverEdit.y = Math.min(100, Math.max(0, coverEdit.y - (e.clientY - prev.clientY) / r.height * 100 / coverEdit.zoom));
+    applyCoverFrame();
+  });
+  const end = e => { pointers.delete(e.pointerId); lastDist = 0; };
+  frame.addEventListener("pointerup", end); frame.addEventListener("pointercancel", end);
 };
-async function uploadCoverVideo(file) {
+function applyCoverFrame() {
+  const m = document.getElementById("coverFrameMedia"); if (!m || !coverEdit) return;
+  m.style.objectPosition = `${coverEdit.x}% ${coverEdit.y}%`;
+  m.style.transform = `scale(${coverEdit.zoom})`;
+  m.style.transformOrigin = `${coverEdit.x}% ${coverEdit.y}%`;
+}
+window.coverZoomInput = v => { if (coverEdit) { coverEdit.zoom = Number(v); applyCoverFrame(); } };
+window.closeCoverEditor = () => { document.getElementById("coverEditor")?.remove(); coverEdit = null; };
+window.saveCoverEditor = async () => {
+  if (!coverEdit) return;
+  const btn = document.getElementById("coverSaveBtn");
+  const frame = { coverPosX: coverEdit.x, coverPosY: coverEdit.y, coverZoom: coverEdit.zoom };
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = "Guardando…"; }
+    if (coverEdit.file && coverEdit.isVideo) await uploadCoverVideo(coverEdit.file, frame);
+    else if (coverEdit.file) await api("/api/me/cover", { method: "POST",
+      body: { dataUrl: await fileToDataUrl(coverEdit.file), ...frame } });
+    else await api("/api/me/cover-position", { method: "POST", body: frame });
+    me = (await api("/api/me")).user;
+    const back = coverEdit.returnToEdit; closeCoverEditor();
+    alert("✅ Portada guardada con tu encuadre");
+    if (back) editProfileView(); else { profileId = me.id; render(); }
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = "Guardar portada"; }
+    alert("No se pudo guardar la portada: " + e.message);
+  }
+};
+window.saveCover = input => {
+  const file = input.files[0]; input.value = ""; if (!file) return;
+  openCoverEditor(file, "image");
+};
+async function uploadCoverVideo(file, frame = {}) {
   if (!file.type.startsWith("video/")) throw new Error("Elige un video para tu portada.");
   if (file.size > 50 * 1024 * 1024) throw new Error("El video de portada pasa de 50 MB. Elige uno de menor calidad.");
   const duration = await videoDuration(file);
   if (!Number.isFinite(duration) || duration <= 0) throw new Error("No se pudo leer ese video.");
   return api("/api/me/cover-video", { method: "POST",
-    body: { dataUrl: await rawFileToDataUrl(file), durationSeconds: duration } });
+    body: { dataUrl: await rawFileToDataUrl(file), durationSeconds: duration, ...frame } });
 }
-window.saveCoverVideoOnly = async input => {
-  const file = input.files[0]; if (!file) return;
-  try {
-    await uploadCoverVideo(file);
-    me = (await api("/api/me")).user;
-    alert("✅ Video de portada guardado. Se reproduce en bucle sin sonido.");
-    render();
-  } catch (e) { alert("No se pudo guardar el video de portada: " + e.message); }
-  finally { input.value = ""; }
+window.saveCoverVideoOnly = input => {
+  const file = input.files[0]; input.value = ""; if (!file) return;
+  openCoverEditor(file, "video");
 };
 window.removeCoverVideo = async () => {
   if (!confirm("¿Quitar tu video de portada?")) return;
@@ -574,6 +640,10 @@ window.removeCoverVideo = async () => {
     await api("/api/me/cover-video", { method: "DELETE", body: {} });
     me = (await api("/api/me")).user; alert("Video de portada quitado."); render();
   } catch (e) { alert("No se pudo quitar: " + e.message); }
+};
+window.coverFromEdit = (input, kind) => {
+  const file = input.files[0]; input.value = ""; if (!file) return;
+  openCoverEditor(file, kind, true);
 };
 window.previewCoverVideo = async input => {
   const file = input.files[0], box = document.getElementById("pCoverVideoPreview");
@@ -627,12 +697,12 @@ window.editProfileView = () => {
     <div class="card">
     <label class="muted">Foto de portada</label>
     ${me.coverMediaId ? `<img class="post-media" style="width:100%;margin:6px 0;border-radius:10px" src="/media/${me.coverMediaId}" alt="">` : ""}
-    <input id="pCover" type="file" accept="image/*" onchange="previewEditPhoto(this,'pCoverPreview')">
+    <input id="pCover" type="file" accept="image/*" onchange="coverFromEdit(this,'image')">
     <div id="pCoverPreview" class="center"></div>
     <label class="muted">🎬 Video de portada en movimiento (de 1 segundo a 1:39; bucle sin sonido)</label>
     ${me.coverVideoMediaId ? `<video class="cover-video-preview" src="/media/${me.coverVideoMediaId}" ${me.coverMediaId ? `poster="/media/${me.coverMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>
     <button class="ghost small" onclick="removeCoverVideo()">Quitar video de portada</button>` : ""}
-    <input id="pCoverVideo" type="file" accept="video/*" onchange="previewCoverVideo(this)">
+    <input id="pCoverVideo" type="file" accept="video/*" onchange="coverFromEdit(this,'video')">
     <div id="pCoverVideoPreview" class="center"></div>
     <label class="muted">Foto de perfil</label>
     <input id="pPhoto" type="file" accept="image/*" onchange="previewProfilePhoto(this)">
@@ -695,10 +765,6 @@ window.saveProfile = async () => {
   if (!name) return alert("Escribe tu nombre visible.");
   try {
     if (btn) { btn.disabled = true; btn.textContent = "Guardando…"; }
-    const cover = document.getElementById("pCover").files[0];
-    if (cover) await api("/api/me/cover", { method: "POST", body: { dataUrl: await fileToDataUrl(cover) } });
-    const coverVideo = document.getElementById("pCoverVideo")?.files[0];
-    if (coverVideo) await uploadCoverVideo(coverVideo);
     const file = document.getElementById("pPhoto").files[0];
     if (file) await api("/api/me/photo", { method: "POST", body: { dataUrl: await fileToDataUrl(file) } });
     const profileVideo = document.getElementById("pProfileVideo")?.files[0];

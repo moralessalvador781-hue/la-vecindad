@@ -58,6 +58,7 @@ const pubUser = (u) => {
     profileVideoDurationSeconds: u.profile_video_duration_seconds || null,
     coverMediaId: u.cover_media_id || null, coverVideoMediaId: u.cover_video_media_id || null,
     coverVideoDurationSeconds: u.cover_video_duration_seconds || null,
+    coverPosX: u.cover_pos_x ?? 50, coverPosY: u.cover_pos_y ?? 50, coverZoom: u.cover_zoom ?? 1,
     work: u.work || "", studies: u.studies || "",
     relationship: u.relationship || "",
     birthdayDay: u.birthday_day ?? (birth ? birth.getUTCDate() : null),
@@ -286,13 +287,22 @@ app.delete("/api/me/profile-video", requireUser, async (req, res) => {
   res.json({ ok: true });
 });
 
+
+// Encuadre de portada según la toma: x/y en % y zoom, con límites seguros.
+const coverFrame = (b) => {
+  const clamp = (v, lo, hi, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
+  return { x: clamp(b?.coverPosX, 0, 100, 50), y: clamp(b?.coverPosY, 0, 100, 50),
+    zoom: clamp(b?.coverZoom, 1, 3, 1) };
+};
 app.post("/api/me/cover", requireUser, async (req, res) => {
   try {
     if (!String(req.body.dataUrl || "").startsWith("data:image/"))
       return res.status(400).json({ error: "La foto de portada debe ser una imagen. Para video usa «Video de portada»." });
     const id = await saveMedia(req.user.id, req.body.dataUrl);
-    await q("UPDATE users SET cover_media_id=$2 WHERE id=$1", [req.user.id, id]);
-    res.json({ ok: true, coverMediaId: id });
+    const f = coverFrame(req.body);
+    await q("UPDATE users SET cover_media_id=$2, cover_pos_x=$3, cover_pos_y=$4, cover_zoom=$5 WHERE id=$1",
+      [req.user.id, id, f.x, f.y, f.zoom]);
+    res.json({ ok: true, coverMediaId: id, coverPosX: f.x, coverPosY: f.y, coverZoom: f.zoom });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 // Portada en movimiento: video de 1 segundo a 1:39, en bucle sin sonido.
@@ -308,10 +318,20 @@ app.post("/api/me/cover-video", requireUser, async (req, res) => {
     if (bytes > 50 * 1024 * 1024)
       return res.status(400).json({ error: "El video de portada pasa de 50 MB. Elige uno de menor calidad." });
     const id = await saveMedia(req.user.id, req.body.dataUrl);
-    await q(`UPDATE users SET cover_video_media_id=$2,
-      cover_video_duration_seconds=$3 WHERE id=$1`, [req.user.id, id, Math.min(duration, 99)]);
-    res.json({ ok: true, coverVideoMediaId: id, coverVideoDurationSeconds: Math.min(duration, 99) });
+    const f = coverFrame(req.body);
+    await q(`UPDATE users SET cover_video_media_id=$2, cover_video_duration_seconds=$3,
+      cover_pos_x=$4, cover_pos_y=$5, cover_zoom=$6 WHERE id=$1`,
+      [req.user.id, id, Math.min(duration, 99), f.x, f.y, f.zoom]);
+    res.json({ ok: true, coverVideoMediaId: id, coverVideoDurationSeconds: Math.min(duration, 99),
+      coverPosX: f.x, coverPosY: f.y, coverZoom: f.zoom });
   } catch (e) { res.status(400).json({ error: e.message }); }
+});
+// Solo ajustar el encuadre de la portada actual, sin subir archivo nuevo.
+app.post("/api/me/cover-position", requireUser, async (req, res) => {
+  const f = coverFrame(req.body);
+  await q("UPDATE users SET cover_pos_x=$2, cover_pos_y=$3, cover_zoom=$4 WHERE id=$1",
+    [req.user.id, f.x, f.y, f.zoom]);
+  res.json({ ok: true, coverPosX: f.x, coverPosY: f.y, coverZoom: f.zoom });
 });
 app.delete("/api/me/cover-video", requireUser, async (req, res) => {
   await q(`UPDATE users SET cover_video_media_id=NULL,

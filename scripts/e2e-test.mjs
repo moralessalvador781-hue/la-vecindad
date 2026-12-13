@@ -131,6 +131,12 @@ check("perfil con portada en video y video de perfil",
   profile.data.user.coverVideoMediaId === coverVideo.data.coverVideoMediaId &&
   profile.data.user.profileVideoMediaId === profileVideo.data.profileVideoMediaId &&
   profile.data.user.coverMediaId && profile.data.friendCount === 1);
+const framed = await ana.c("/api/me/cover-position", { method: "POST", body: { coverPosX: 20, coverPosY: 80, coverZoom: 2 } });
+check("encuadre de portada guardado", framed.status === 200 && framed.data.coverPosX === 20 && framed.data.coverZoom === 2);
+const framedProfile = await luis.c(`/api/profile/${anaId}`);
+check("perfil trae encuadre de portada", framedProfile.data.user.coverPosY === 80 && framedProfile.data.user.coverZoom === 2);
+const clamped = await ana.c("/api/me/cover-position", { method: "POST", body: { coverPosX: 999, coverPosY: -5, coverZoom: 99 } });
+check("encuadre con límites seguros", clamped.data.coverPosX === 100 && clamped.data.coverPosY === 0 && clamped.data.coverZoom === 3);
 check("quitar video de portada", (await ana.c("/api/me/cover-video", { method: "DELETE", body: {} })).status === 200);
 const profile2 = await luis.c(`/api/profile/${anaId}`);
 check("portada sin video tras quitarlo", !profile2.data.user.coverVideoMediaId);
@@ -176,13 +182,15 @@ check("front: muro, historias, aro, video perfil y portada",
   appJs.includes("has-story") && appJs.includes("Video de perfil") &&
   appJs.includes("Video de portada") && appJs.includes("cover-video") &&
   appJs.includes("Gente cercana") && appJs.includes("Descargar la app") &&
-  appJs.includes("100% gratis") && appJs.includes("Agregar a todos") && appJs.includes("welcomeView"));
+  appJs.includes("100% gratis") && appJs.includes("Agregar a todos") && appJs.includes("welcomeView") &&
+  appJs.includes("Ajustar portada") && appJs.includes("openCoverEditor") && appJs.includes("coverZoom"));
 check("front sin citas/creadoras/swingers/pagos",
   !/Creadoras|Swingers|CLABE|payCard|postAdult/.test(appJs) &&
   !appJs.includes('"dating"') && !appJs.includes('"creators"') && !appJs.includes('"swing"'));
 const css = await fetch(BASE + "/styles.css").then(r => r.text());
 check("barra separadora superior con safe-area",
-  css.includes("safe-area-inset-top") && css.includes("--top-separator") && css.includes(".cover video.cover-video"));
+  css.includes("safe-area-inset-top") && css.includes("--top-separator") && css.includes(".cover video.cover-video") &&
+  css.includes("clamp(280px,46vw,400px)") && css.includes(".cover-frame"));
 const sw = await fetch(BASE + "/sw.js").then(r => r.text());
 check("service worker la-colonia-hot", sw.includes("la-colonia-hot"));
 
