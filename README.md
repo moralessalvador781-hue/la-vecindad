@@ -1,4 +1,4 @@
-# La Vecindad
+# La Colonia Hot
 
 Red social **100% gratuita** para mayores de 18 años, familiar como la de
 siempre pero sin nombre ni logo ajenos, y más social.
@@ -7,7 +7,7 @@ siempre pero sin nombre ni logo ajenos, y más social.
   Comentar y Compartir.
 - Historias de 24 horas arriba en el muro, con aro de color en la foto
   de perfil; al tocar la foto se ve la historia en grande.
-- Foto de perfil en movimiento: video de **30 segundos mínimo**, en bucle
+- Foto de perfil en movimiento: video de **de 1 segundo a 1:39**, en bucle
   sin sonido (máximo 60 s al reproducirse).
 - **Portada en movimiento**: video en la portada del perfil, en bucle sin
   sonido, además de la foto de portada.

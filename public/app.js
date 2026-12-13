@@ -19,7 +19,7 @@ const hasActiveStory = authorId => !!authorId && lastStories.some(st => st.autho
 const avatar = (name, photo, authorId = null, profileVideo = null) => {
   const active = hasActiveStory(authorId);
   const media = profileVideo
-    ? `<video src="/media/${profileVideo}" ${photo ? `poster="/media/${photo}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata" aria-label="Foto de perfil en movimiento"></video>`
+    ? `<video src="/media/${profileVideo}" ${photo ? `poster="/media/${photo}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata" aria-label="Foto de perfil en movimiento"></video>`
     : photo ? `<img src="/media/${photo}" alt="">` : esc((name || "?")[0].toUpperCase());
   return `<div class="avatar${active ? " has-story" : ""}"${active ? ` title="Ver historia" onclick="openStoryByAuthor(event,${authorId})"` : ""}>${media}</div>`;
 };
@@ -83,7 +83,7 @@ window.installApp = async () => {
     ? `<p style="text-align:left">En iPhone es así de fácil:<br><br>
        <b>1.</b> Toca <b>Compartir</b> ⬆️ (abajo en Safari)<br>
        <b>2.</b> Toca <b>«Agregar a pantalla de inicio»</b> ➕<br>
-       <b>3.</b> Toca <b>Agregar</b> y listo: La Vecindad queda con su icono en tu teléfono.</p>`
+       <b>3.</b> Toca <b>Agregar</b> y listo: La Colonia Hot queda con su icono en tu teléfono.</p>`
     : `<p style="text-align:left">Toca el menú <b>⋮</b> de tu navegador y elige <b>«Instalar app»</b> o <b>«Agregar a pantalla de inicio»</b>. Queda con su icono en tu teléfono.</p>`;
 };
 const TABS = [["feed","🏠","Muro"],["people","👥","Gente"],["groups","🧑‍🤝‍🧑","Grupos"],
@@ -91,9 +91,9 @@ const TABS = [["feed","🏠","Muro"],["people","👥","Gente"],["groups","🧑�
 function shell(inner) {
   app.innerHTML = `
     <div class="topbar">
-      <div class="logo-badge" onclick="go('feed')" title="La Vecindad">V</div>
+      <div class="logo-badge" onclick="go('feed')" title="La Colonia Hot">🔥</div>
       <div class="logo-text">La <span>Vecindad</span></div>
-      ${me ? `<div class="searchbox">🔍<input id="searchInput" placeholder="Buscar en La Vecindad"
+      ${me ? `<div class="searchbox">🔍<input id="searchInput" placeholder="Buscar en La Colonia Hot"
           value="${esc(searchTerm)}" onkeydown="if(event.key==='Enter')doSearch(this.value)"></div>
         <div class="top-avatar" onclick="openProfile(${me.id})" title="${esc(me.name)}">${avatar(me.name, me.photoMediaId, me.id, me.profileVideoMediaId)}</div>`
         : `<div class="grow"></div><div class="muted">Solo 18+</div>`}
@@ -117,7 +117,7 @@ async function render() {
 
 // ---------- Entrada / registro 18+ ----------
 function loginView(msg = "") {
-  shell(`<h1>La Vecindad</h1><p>Tu red social de siempre, más social: publica, sube historias, haz amigos,
+  shell(`<h1>La Colonia Hot</h1><p>Tu red social de siempre, más social: publica, sube historias, haz amigos,
     únete a grupos, chatea y encuentra gente cercana.</p>
     <p><b>🎁 100% gratis, para siempre.</b> Sin Premium, sin pagos, sin tarjeta.</p>
     <p class="muted">Solo mayores de 18 años · <a href="#" onclick="rulesView();return false">Reglas</a></p>
@@ -175,7 +175,7 @@ window.founderClaim = async () => { try { const d = await api("/api/founder/clai
 async function welcomeView() {
   const d = await api("/api/people").catch(() => ({ people: [] }));
   const pending = d.people.filter(u => !u.isFriend && !u.sent && !u.received);
-  shell(`<h1>¡Bienvenido a La Vecindad, ${esc(me.name.split(" ")[0])}! 🎉</h1>
+  shell(`<h1>¡Bienvenido a La Colonia Hot, ${esc(me.name.split(" ")[0])}! 🎉</h1>
     <p>Ya hay <b>${d.people.length}</b> vecino${d.people.length === 1 ? "" : "s"} registrado${d.people.length === 1 ? "" : "s"}.
     Agrégalos a todos, sin importar de dónde sean, y empieza a socializar.</p>
     ${pending.length ? `<button style="width:100%" onclick="addAllFriends()">➕ Agregar a todos (${pending.length})</button>` : ""}
@@ -190,7 +190,7 @@ async function welcomeView() {
         : u.sent ? `<span class="muted">Solicitud enviada ✓</span>`
         : `<button class="small" onclick="addFriendWelcome(${u.id})">➕ Agregar</button>`}
     </div>`).join("")
-    || '<div class="card muted">Eres el primero en La Vecindad. Invita a tus amigos.</div>') +
+    || '<div class="card muted">Eres el primero en La Colonia Hot. Invita a tus amigos.</div>') +
     `</div>
     <button class="ghost" style="width:100%" onclick="go('feed')">Ir a mi muro →</button>`);
 }
@@ -236,14 +236,14 @@ async function feedView() {
     <input id="storyFile" type="file" accept="image/*,video/*" style="display:none" onchange="publishStoryFile(this)">
     <div class="stories">
       <div class="story create" onclick="document.getElementById('storyFile').click()">
-        <div class="photo">${me.profileVideoMediaId ? `<video src="/media/${me.profileVideoMediaId}" ${me.photoMediaId ? `poster="/media/${me.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : me.photoMediaId ? `<img src="/media/${me.photoMediaId}" alt="">` : "👤"}</div>
+        <div class="photo">${me.profileVideoMediaId ? `<video src="/media/${me.profileVideoMediaId}" ${me.photoMediaId ? `poster="/media/${me.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : me.photoMediaId ? `<img src="/media/${me.photoMediaId}" alt="">` : "👤"}</div>
         <div class="plus">+</div><div class="label">Crear historia</div>
       </div>
       ${lastStories.map(st => `<div class="story" onclick="openStory(${st.id})" title="Ver historia de ${esc(st.authorName)}">
         ${st.mediaId && String(st.mediaMime).startsWith("image") ? `<img src="/media/${st.mediaId}" alt="">`
           : st.mediaId && String(st.mediaMime).startsWith("video") ? `<video src="/media/${st.mediaId}" muted playsinline preload="metadata"></video>`
           : `<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center">${esc(st.body)}</div>`}
-        <div class="savatar">${st.authorProfileVideo ? `<video src="/media/${st.authorProfileVideo}" ${st.authorPhoto ? `poster="/media/${st.authorPhoto}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : st.authorPhoto ? `<img src="/media/${st.authorPhoto}" alt="">` : esc((st.authorName || "?")[0].toUpperCase())}</div>
+        <div class="savatar">${st.authorProfileVideo ? `<video src="/media/${st.authorProfileVideo}" ${st.authorPhoto ? `poster="/media/${st.authorPhoto}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : st.authorPhoto ? `<img src="/media/${st.authorPhoto}" alt="">` : esc((st.authorName || "?")[0].toUpperCase())}</div>
         <div class="sname">${esc(st.authorName)}</div></div>`).join("")}
     </div>
     <div class="composer">
@@ -311,7 +311,7 @@ window.openStory = id => {
   viewer.innerHTML = `<div class="story-viewer" onclick="if(event.target===this)closeStory()">
     <div class="story-view-card">
       <div class="story-view-head">
-        <div class="avatar has-story">${st.authorProfileVideo ? `<video src="/media/${st.authorProfileVideo}" ${st.authorPhoto ? `poster="/media/${st.authorPhoto}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : st.authorPhoto ? `<img src="/media/${st.authorPhoto}" alt="">` : esc((st.authorName || "?")[0].toUpperCase())}</div>
+        <div class="avatar has-story">${st.authorProfileVideo ? `<video src="/media/${st.authorProfileVideo}" ${st.authorPhoto ? `poster="/media/${st.authorPhoto}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : st.authorPhoto ? `<img src="/media/${st.authorPhoto}" alt="">` : esc((st.authorName || "?")[0].toUpperCase())}</div>
         <div class="grow"><b>${esc(st.authorName)}</b><div class="muted">${timeAgo(st.createdAt)} · Historia 24 h</div></div>
         <button class="ghost small" onclick="closeStory()" aria-label="Cerrar">✕</button>
       </div>
@@ -359,7 +359,7 @@ window.reportTarget = async (type, id) => {
 let nearbyOnly = false;
 async function peopleView() {
   const d = await api("/api/people" + (nearbyOnly ? "?nearby=1" : ""));
-  shell(`<h2>Gente en La Vecindad</h2>
+  shell(`<h2>Gente en La Colonia Hot</h2>
     <div class="chips">
       <button class="${nearbyOnly ? "ghost" : ""} small" onclick="nearbyOnly=false;render()">👥 Todos</button>
       <button class="${nearbyOnly ? "" : "ghost"} small" onclick="nearbyOnly=true;render()">📍 Gente cercana</button>
@@ -385,7 +385,7 @@ window.shareLocation = () => {
       body: { lat: pos.coords.latitude, lng: pos.coords.longitude } });
       nearbyOnly = true; alert("✅ Ubicación guardada (redondeada a ~1 km)."); render();
     } catch (e) { alert(e.message); }
-  }, () => alert("No diste permiso de ubicación. Puedes seguir usando La Vecindad sin compartirla."));
+  }, () => alert("No diste permiso de ubicación. Puedes seguir usando La Colonia Hot sin compartirla."));
 };
 window.addFriend = async id => { await api(`/api/friends/${id}/request`, { method: "POST", body: {} }); render(); };
 window.acceptFriend = async id => { await api(`/api/friends/${id}/accept`, { method: "POST", body: {} }); render(); };
@@ -475,7 +475,7 @@ async function profileView() {
           || '<p class="muted">Agrega tu trabajo, estudios, ciudad y cumpleaños con «Editar perfil».</p>'}</div></div>` : ""}
       ${d.friends.length ? `<div class="card"><h3>Amigos · ${d.friendCount}</h3>
         <div class="grid3">${d.friends.slice(0, 6).map(f => `<div class="cell" onclick="openProfile(${f.id})">
-          ${f.profileVideoMediaId ? `<video class="grid-video" src="/media/${f.profileVideoMediaId}" ${f.photoMediaId ? `poster="/media/${f.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : f.photoMediaId ? `<img src="/media/${f.photoMediaId}" alt="">` : `<div class="initial">${esc((f.name || "?")[0].toUpperCase())}</div>`}
+          ${f.profileVideoMediaId ? `<video class="grid-video" src="/media/${f.profileVideoMediaId}" ${f.photoMediaId ? `poster="/media/${f.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : f.photoMediaId ? `<img src="/media/${f.photoMediaId}" alt="">` : `<div class="initial">${esc((f.name || "?")[0].toUpperCase())}</div>`}
           <div class="cap">${esc(f.name)}</div></div>`).join("")}</div></div>` : ""}
       <h2>Publicaciones</h2>
       ${d.posts.map(postCard).join("") || '<div class="card center muted">Todavía no hay publicaciones.</div>'}`,
@@ -485,7 +485,7 @@ async function profileView() {
         : '<p class="muted">Todavía no hay fotos. Sube tu foto de perfil, tu portada o publica una foto.</p>'}</div>`,
     friends: `<div class="card"><h3>Amigos · ${d.friendCount}</h3>
       ${d.friends.length ? `<div class="grid3">${d.friends.map(f => `<div class="cell" onclick="openProfile(${f.id})">
-        ${f.profileVideoMediaId ? `<video class="grid-video" src="/media/${f.profileVideoMediaId}" ${f.photoMediaId ? `poster="/media/${f.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : f.photoMediaId ? `<img src="/media/${f.photoMediaId}" alt="">` : `<div class="initial">${esc((f.name || "?")[0].toUpperCase())}</div>`}
+        ${f.profileVideoMediaId ? `<video class="grid-video" src="/media/${f.profileVideoMediaId}" ${f.photoMediaId ? `poster="/media/${f.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : f.photoMediaId ? `<img src="/media/${f.photoMediaId}" alt="">` : `<div class="initial">${esc((f.name || "?")[0].toUpperCase())}</div>`}
         <div class="cap">${esc(f.name)}</div></div>`).join("")}</div>`
         : '<p class="muted">Todavía no hay amigos aquí. Busca gente en la pestaña Gente.</p>'}</div>`,
     info: `<div class="card"><h3>Información</h3>
@@ -500,7 +500,7 @@ async function profileView() {
   shell(`
     <div class="profile-head">
       <div class="cover">${u.coverVideoMediaId
-          ? `<video class="cover-video" src="/media/${u.coverVideoMediaId}" ${u.coverMediaId ? `poster="/media/${u.coverMediaId}"` : ""} autoplay muted loop playsinline preload="metadata" aria-label="Portada en movimiento"></video>`
+          ? `<video class="cover-video" src="/media/${u.coverVideoMediaId}" ${u.coverMediaId ? `poster="/media/${u.coverMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata" aria-label="Portada en movimiento"></video>`
           : u.coverMediaId ? `<img src="/media/${u.coverMediaId}" alt="">` : ""}
         ${isMe ? `<button class="edit-cover" onclick="document.getElementById('coverFile').click()">📷 Foto de portada</button>
         <button class="edit-cover edit-cover-video" onclick="document.getElementById('coverVideoFile').click()">🎬 Video de portada</button>
@@ -508,7 +508,7 @@ async function profileView() {
         <input id="coverVideoFile" type="file" accept="video/*" style="display:none" onchange="saveCoverVideoOnly(this)">` : ""}
       </div>
       <div class="profile-main">
-        <div class="profile-photo${profileHasStory ? " has-story" : ""}"${profileHasStory ? ` title="Ver historia" onclick="openStoryByAuthor(event,${u.id})"` : ""}>${u.profileVideoMediaId ? `<video src="/media/${u.profileVideoMediaId}" ${u.photoMediaId ? `poster="/media/${u.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : u.photoMediaId ? `<img src="/media/${u.photoMediaId}" alt="">` : esc((u.name || "?")[0].toUpperCase())}</div>
+        <div class="profile-photo${profileHasStory ? " has-story" : ""}"${profileHasStory ? ` title="Ver historia" onclick="openStoryByAuthor(event,${u.id})"` : ""}>${u.profileVideoMediaId ? `<video src="/media/${u.profileVideoMediaId}" ${u.photoMediaId ? `poster="/media/${u.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>` : u.photoMediaId ? `<img src="/media/${u.photoMediaId}" alt="">` : esc((u.name || "?")[0].toUpperCase())}</div>
         ${profileHasStory ? `<p class="muted center" style="margin:6px 0 0">Toca la foto para ver su historia</p>` : ""}
         <div class="profile-name">${esc(u.name)} ${u.founder ? '<span class="badge">FUNDADOR</span>' : ""}</div>
         ${u.bio ? `<div class="profile-bio">${esc(u.bio)}</div>` : ""}
@@ -537,7 +537,7 @@ async function profileView() {
     ${tabContent}
     ${isMe ? `
     ${installButton()}
-    <div class="card center"><b>🎁 La Vecindad es 100% gratis, para siempre.</b>
+    <div class="card center"><b>🎁 La Colonia Hot es 100% gratis, para siempre.</b>
     <p class="muted">Sin Premium ni pagos: todo incluido para todos.</p></div>
     ${me.founder ? `<div class="card"><h2>Panel del fundador</h2><div id="admin">Cargando…</div></div>` : ""}
     <p class="center muted">Solo mayores de 18 años · <a href="#" onclick="rulesView();return false">Reglas</a></p>
@@ -580,8 +580,8 @@ window.previewCoverVideo = async input => {
   if (!file || !box) return;
   try {
     const duration = await videoDuration(file);
-    box.innerHTML = `<video class="cover-video-preview" src="${URL.createObjectURL(file)}" autoplay muted loop playsinline></video>
-      <p class="muted">Dura ${Math.round(duration)} segundos. Se verá en bucle sin sonido en tu portada. Toca «Guardar cambios».</p>`;
+    box.innerHTML = `<video class="cover-video-preview" src="${URL.createObjectURL(file)}" autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline></video>
+      <p class="muted">Dura ${Math.round(duration)} segundos. Se verá en bucle sin sonido en tu portada${duration > 99 ? ", recortado a 1:39" : ""}. Toca «Guardar cambios».</p>`;
   } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; input.value = ""; }
 };
 window.savePhotoOnly = async input => {
@@ -601,8 +601,7 @@ async function uploadProfileVideo(file) {
   if (!file.type.startsWith("video/")) throw new Error("Elige un video para tu perfil.");
   if (file.size > 50 * 1024 * 1024) throw new Error("El video de perfil pasa de 50 MB. Elige uno de menor calidad.");
   const duration = await videoDuration(file);
-  if (!Number.isFinite(duration) || duration < 30)
-    throw new Error(`El video de perfil debe durar 30 segundos como mínimo. Ese dura ${Math.round(duration || 0)} segundos.`);
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error("No se pudo leer ese video.");
   return api("/api/me/profile-video", { method: "POST",
     body: { dataUrl: await rawFileToDataUrl(file), durationSeconds: duration } });
 }
@@ -611,7 +610,7 @@ window.saveProfileVideoOnly = async input => {
   try {
     await uploadProfileVideo(file);
     me = (await api("/api/me")).user;
-    alert("✅ Video de perfil guardado. Se reproduce en bucle sin sonido (máximo 60 segundos).");
+    alert("✅ Video de perfil guardado. Se reproduce en bucle sin sonido (máximo 1:39).");
     render();
   } catch (e) { alert("No se pudo guardar el video: " + e.message); }
   finally { input.value = ""; }
@@ -630,16 +629,16 @@ window.editProfileView = () => {
     ${me.coverMediaId ? `<img class="post-media" style="width:100%;margin:6px 0;border-radius:10px" src="/media/${me.coverMediaId}" alt="">` : ""}
     <input id="pCover" type="file" accept="image/*" onchange="previewEditPhoto(this,'pCoverPreview')">
     <div id="pCoverPreview" class="center"></div>
-    <label class="muted">🎬 Video de portada en movimiento (bucle sin sonido)</label>
-    ${me.coverVideoMediaId ? `<video class="cover-video-preview" src="/media/${me.coverVideoMediaId}" ${me.coverMediaId ? `poster="/media/${me.coverMediaId}"` : ""} autoplay muted loop playsinline preload="metadata"></video>
+    <label class="muted">🎬 Video de portada en movimiento (de 1 segundo a 1:39; bucle sin sonido)</label>
+    ${me.coverVideoMediaId ? `<video class="cover-video-preview" src="/media/${me.coverVideoMediaId}" ${me.coverMediaId ? `poster="/media/${me.coverMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>
     <button class="ghost small" onclick="removeCoverVideo()">Quitar video de portada</button>` : ""}
     <input id="pCoverVideo" type="file" accept="video/*" onchange="previewCoverVideo(this)">
     <div id="pCoverVideoPreview" class="center"></div>
     <label class="muted">Foto de perfil</label>
     <input id="pPhoto" type="file" accept="image/*" onchange="previewProfilePhoto(this)">
     <div id="pPhotoPreview" class="center"></div>
-    <label class="muted">🎬 Video de perfil en movimiento (30 segundos mínimo; se reproduce en bucle sin sonido, máximo 60 segundos)</label>
-    ${me.profileVideoMediaId ? `<video class="profile-video-preview" src="/media/${me.profileVideoMediaId}" ${me.photoMediaId ? `poster="/media/${me.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>
+    <label class="muted">🎬 Video de perfil en movimiento (de 1 segundo a 1:39; se reproduce en bucle sin sonido)</label>
+    ${me.profileVideoMediaId ? `<video class="profile-video-preview" src="/media/${me.profileVideoMediaId}" ${me.photoMediaId ? `poster="/media/${me.photoMediaId}"` : ""} autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline preload="metadata"></video>
     <button class="ghost small" onclick="removeProfileVideo()">Quitar video de perfil</button>` : ""}
     <input id="pProfileVideo" type="file" accept="video/*" onchange="previewProfileVideo(this)">
     <div id="pProfileVideoPreview" class="center"></div>
@@ -663,7 +662,7 @@ window.editProfileView = () => {
         ${MONTHS.map((m, i) => `<option value="${i + 1}" ${me.birthdayMonth === i + 1 ? "selected" : ""}>${m}</option>`).join("")}</select>
     </div>
     <button id="saveProfileBtn" style="width:100%" onclick="saveProfile()">Guardar cambios</button>
-    <p class="muted center">Tu nombre, fotos y videos se actualizan al instante en toda La Vecindad.</p>
+    <p class="muted center">Tu nombre, fotos y videos se actualizan al instante en toda La Colonia Hot.</p>
     <button class="ghost" style="width:100%" onclick="render()">Cancelar</button>
     </div>`);
 };
@@ -682,12 +681,12 @@ window.previewProfileVideo = async input => {
   if (!file || !box) return;
   try {
     const duration = await videoDuration(file);
-    if (!Number.isFinite(duration) || duration < 30) {
-      box.innerHTML = `<p class="error">Debe durar 30 segundos como mínimo. Ese dura ${Math.round(duration || 0)} segundos.</p>`;
+    if (!Number.isFinite(duration) || duration <= 0) {
+      box.innerHTML = `<p class="error">No se pudo leer ese video.</p>`;
       input.value = ""; return;
     }
-    box.innerHTML = `<video class="profile-video-preview" src="${URL.createObjectURL(file)}" autoplay muted loop ontimeupdate="if(this.currentTime>=60){this.currentTime=0;this.play().catch(()=>{})}" playsinline></video>
-      <p class="muted">Dura ${Math.round(duration)} segundos. Se verá en bucle sin sonido${duration > 60 ? ", recortado a los primeros 60 segundos" : ""}. Toca «Guardar cambios».</p>`;
+    box.innerHTML = `<video class="profile-video-preview" src="${URL.createObjectURL(file)}" autoplay muted loop ontimeupdate="if(this.currentTime>=99){this.currentTime=0;this.play().catch(()=>{})}" playsinline></video>
+      <p class="muted">Dura ${Math.round(duration)} segundos. Se verá en bucle sin sonido${duration > 99 ? ", recortado a 1:39" : ""}. Toca «Guardar cambios».</p>`;
   } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; input.value = ""; }
 };
 window.saveProfile = async () => {

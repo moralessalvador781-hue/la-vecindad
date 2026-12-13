@@ -1,9 +1,9 @@
-/* La Vecindad — interfaz familiar, como la red social que todos conocen:
+/* La Colonia Hot — interfaz familiar, como la red social que todos conocen:
    barra superior con buscador, pestañas con iconos, tarjetas, historias
    y perfil con portada. Tema oscuro, teléfono primero. */
 *{box-sizing:border-box}
 :root{
-  /* Separación entre el reloj del teléfono y el menú de La Vecindad.
+  /* Separación entre el reloj del teléfono y el menú de La Colonia Hot.
      En la app descargada respeta el área segura del teléfono y, aun en
      navegador, deja una barra visible para que no se vean pegados. */
   --safe-top:env(safe-area-inset-top,0px);

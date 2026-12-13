@@ -114,15 +114,15 @@ const luisNear = people.data.people.find(u => u.id === luisId);
 check("gente cercana con distancia", people.data.hasLocation === true && typeof luisNear.distanceKm === "number" && luisNear.distanceKm < 5);
 check("sin coordenadas exactas expuestas", luisNear.lat === undefined && luisNear.lng === undefined);
 
-// Perfil completo: foto, portada foto, portada video, video de perfil 30 s mín
+// Perfil completo: foto, portada foto, portada video, videos de perfil y portada de 1 s a 1:39
 check("foto de perfil", (await ana.c("/api/me/photo", { method: "POST", body: { dataUrl: png } })).status === 200);
 check("foto de portada", (await ana.c("/api/me/cover", { method: "POST", body: { dataUrl: png } })).status === 200);
-const coverVideo = await ana.c("/api/me/cover-video", { method: "POST", body: { dataUrl: mp4, durationSeconds: 12 } });
-check("video de portada en movimiento", coverVideo.status === 200 && !!coverVideo.data.coverVideoMediaId);
+const coverVideo = await ana.c("/api/me/cover-video", { method: "POST", body: { dataUrl: mp4, durationSeconds: 120 } });
+check("video de portada de 1 segundo a 1:39", coverVideo.status === 200 && !!coverVideo.data.coverVideoMediaId && coverVideo.data.coverVideoDurationSeconds === 99);
 const shortProfile = await ana.c("/api/me/profile-video", { method: "POST", body: { dataUrl: mp4, durationSeconds: 10 } });
-check("video de perfil menor de 30 s rechazado", shortProfile.status === 400);
-const profileVideo = await ana.c("/api/me/profile-video", { method: "POST", body: { dataUrl: mp4, durationSeconds: 35 } });
-check("video de perfil 30 s mínimo ok", profileVideo.status === 200 && !!profileVideo.data.profileVideoMediaId);
+check("video de perfil corto aceptado, sin mínimo", shortProfile.status === 200 && shortProfile.data.profileVideoDurationSeconds === 10);
+const profileVideo = await ana.c("/api/me/profile-video", { method: "POST", body: { dataUrl: mp4, durationSeconds: 120 } });
+check("video de perfil de 1 segundo a 1:39", profileVideo.status === 200 && !!profileVideo.data.profileVideoMediaId && profileVideo.data.profileVideoDurationSeconds === 99);
 const edit = await ana.c("/api/me", { method: "POST", body: { name: "Ana V.", city: "Cancún", bio: "vecina",
   work: "Café", studies: "Universidad", relationship: "Soltero/a", birthdayDay: 5, birthdayMonth: 5 } });
 check("editar perfil completo", edit.status === 200 && edit.data.user.work === "Café");
@@ -163,13 +163,13 @@ check("reglas: 100% gratis y solo 18+",
 
 // PWA + interfaz
 const manifest = await fetch(BASE + "/manifest.webmanifest").then(r => r.json());
-check("manifest La Vecindad standalone con iconos",
-  manifest.name === "La Vecindad" && manifest.display === "standalone" &&
+check("manifest La Colonia Hot standalone con iconos",
+  manifest.name === "La Colonia Hot" && manifest.display === "standalone" &&
   manifest.icons.some(i => i.sizes === "192x192") && manifest.icons.some(i => i.sizes === "512x512"));
 const icon = await fetch(BASE + "/icon-192.png");
 check("icono 192 png", icon.status === 200 && (icon.headers.get("content-type") || "").includes("png"));
 const html = await fetch(BASE + "/").then(r => r.text());
-check("index La Vecindad", html.includes("La Vecindad") && !html.includes("La Plaza"));
+check("index La Colonia Hot", html.includes("La Colonia Hot") && !html.includes("La Plaza"));
 const appJs = await fetch(BASE + "/app.js").then(r => r.text());
 check("front: muro, historias, aro, video perfil y portada",
   appJs.includes("¿Qué estás pensando") && appJs.includes("Crear historia") &&
@@ -184,7 +184,7 @@ const css = await fetch(BASE + "/styles.css").then(r => r.text());
 check("barra separadora superior con safe-area",
   css.includes("safe-area-inset-top") && css.includes("--top-separator") && css.includes(".cover video.cover-video"));
 const sw = await fetch(BASE + "/sw.js").then(r => r.text());
-check("service worker la-vecindad", sw.includes("la-vecindad"));
+check("service worker la-colonia-hot", sw.includes("la-colonia-hot"));
 
 console.log(`\n${pass} pasaron, ${fail} fallaron`);
 process.exit(fail ? 1 : 0);

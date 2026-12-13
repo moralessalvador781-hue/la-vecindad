@@ -1,4 +1,4 @@
-// La Vecindad — red social 100% gratuita, solo para mayores de 18 años.
+// La Colonia Hot — red social 100% gratuita, solo para mayores de 18 años.
 // Solo social: muro, historias, amigos, grupos, mensajes y gente cercana.
 // Sin pagos ni Premium. Lo ilegal (menores, sin consentimiento, delitos)
 // se reporta, se revisa en el panel del fundador y se elimina con la cuenta.
@@ -72,7 +72,7 @@ async function sendEmail(to, subject, text) {
   try {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST",
       headers: { "Content-Type": "application/json", "api-key": key },
-      body: JSON.stringify({ sender: { email: sender, name: "La Vecindad" }, to: [{ email: to }],
+      body: JSON.stringify({ sender: { email: sender, name: "La Colonia Hot" }, to: [{ email: to }],
         subject, textContent: text, htmlContent: `<p>${text.replace(/\n/g, "<br>")}</p>` }) });
     return r.ok;
   } catch { return false; }
@@ -86,7 +86,7 @@ async function notify(userId, kind, body, link = "") {
   if (!VAPID_PUB) return;
   const subs = (await q("SELECT * FROM push_subscriptions WHERE user_id=$1", [userId])).rows;
   for (const s of subs) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, JSON.stringify({ title: "La Vecindad", body, link })); }
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, JSON.stringify({ title: "La Colonia Hot", body, link })); }
     catch { await q("DELETE FROM push_subscriptions WHERE id=$1", [s.id]); }
   }
 }
@@ -137,8 +137,8 @@ app.post("/api/auth/request-code", async (req, res) => {
   const code = String(randomInt(100000, 1000000));
   await q("INSERT INTO login_codes (email,code_hash,expires_at) VALUES ($1,$2,now()+interval '30 minutes')",
     [email, hashSecret(code)]);
-  await sendEmail(email, `Tu código de acceso — La Vecindad (${code})`,
-    `Hola,\n\nTu código para entrar a La Vecindad es: ${code}\n\nVence en 30 minutos. La Vecindad es solo para mayores de 18 años.`);
+  await sendEmail(email, `Tu código de acceso — La Colonia Hot (${code})`,
+    `Hola,\n\nTu código para entrar a La Colonia Hot es: ${code}\n\nVence en 30 minutos. La Colonia Hot es solo para mayores de 18 años.`);
   res.json({ ok: true, ...(isProd ? {} : { devCode: code }) });
 });
 
@@ -155,14 +155,14 @@ app.post("/api/auth/verify", async (req, res) => {
     // Registro nuevo: fecha de nacimiento y reglas, obligatorias.
     const birth = clean(req.body.birthDate, 10);
     if (!birth || isNaN(Date.parse(birth))) return res.status(400).json({ error: "Falta tu fecha de nacimiento.", needProfile: true });
-    if (ageOf(birth) < 18) return res.status(403).json({ error: "La Vecindad es solo para mayores de 18 años." });
+    if (ageOf(birth) < 18) return res.status(403).json({ error: "La Colonia Hot es solo para mayores de 18 años." });
     if (req.body.acceptRules !== true) return res.status(400).json({ error: "Acepta las reglas para registrarte.", needProfile: true });
     const name = clean(req.body.name, 80);
     if (!name) return res.status(400).json({ error: "Falta tu nombre.", needProfile: true });
     user = (await q(`INSERT INTO users (email,name,city,birth_date)
       VALUES ($1,$2,$3,$4) RETURNING *`,
       [email, name, clean(req.body.city, 80), birth])).rows[0];
-    await notify(user.id, "welcome", "Bienvenido a La Vecindad: 100% gratis, para siempre.");
+    await notify(user.id, "welcome", "Bienvenido a La Colonia Hot: 100% gratis, para siempre.");
   }
   if (user.suspended) return res.status(403).json({ error: "Tu cuenta está suspendida." });
   await q("UPDATE login_codes SET used=TRUE WHERE id=$1", [row.id]);
@@ -259,16 +259,16 @@ app.post("/api/me/photo", requireUser, async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
-// Foto de perfil en movimiento: video de 30 segundos mínimo; si dura
-// más, se reproduce recortado a los primeros 60 segundos. El teléfono
+// Foto de perfil en movimiento: video de 1 segundo a 1:39; si dura
+// más, se reproduce recortado a 1:39. El teléfono
 // mide la duración antes de subir; el servidor vuelve a validar duración,
 // tipo y peso para que no frene la app.
 app.post("/api/me/profile-video", requireUser, async (req, res) => {
   try {
     const duration = Number(req.body.durationSeconds);
-    if (!Number.isFinite(duration) || duration < 30)
-      return res.status(400).json({ error: "El video de perfil debe durar 30 segundos como mínimo." });
-    const effectiveDuration = Math.min(duration, 60);
+    if (!Number.isFinite(duration) || duration <= 0)
+      return res.status(400).json({ error: "No se pudo leer la duración del video de perfil." });
+    const effectiveDuration = Math.min(duration, 99);
     const match = String(req.body.dataUrl || "").match(/^data:(video\/[\w.+;-]+);base64,([A-Za-z0-9+/=]+)$/);
     if (!match) return res.status(400).json({ error: "Sube un video válido para tu perfil." });
     const bytes = Buffer.from(match[2], "base64").length;
@@ -295,7 +295,7 @@ app.post("/api/me/cover", requireUser, async (req, res) => {
     res.json({ ok: true, coverMediaId: id });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
-// Portada en movimiento: video en bucle sin sonido en la portada del perfil.
+// Portada en movimiento: video de 1 segundo a 1:39, en bucle sin sonido.
 // El teléfono mide la duración; el servidor valida tipo, peso y duración.
 app.post("/api/me/cover-video", requireUser, async (req, res) => {
   try {
@@ -309,8 +309,8 @@ app.post("/api/me/cover-video", requireUser, async (req, res) => {
       return res.status(400).json({ error: "El video de portada pasa de 50 MB. Elige uno de menor calidad." });
     const id = await saveMedia(req.user.id, req.body.dataUrl);
     await q(`UPDATE users SET cover_video_media_id=$2,
-      cover_video_duration_seconds=$3 WHERE id=$1`, [req.user.id, id, duration]);
-    res.json({ ok: true, coverVideoMediaId: id, coverVideoDurationSeconds: duration });
+      cover_video_duration_seconds=$3 WHERE id=$1`, [req.user.id, id, Math.min(duration, 99)]);
+    res.json({ ok: true, coverVideoMediaId: id, coverVideoDurationSeconds: Math.min(duration, 99) });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 app.delete("/api/me/cover-video", requireUser, async (req, res) => {
@@ -707,7 +707,7 @@ app.post("/api/admin/users/:id/suspend", requireUser, requireFounder, async (req
 
 // ---------- Reglas ----------
 app.get("/api/rules", (_req, res) => res.json({ rules: [
-  "La Vecindad es 100% gratis, para siempre. No hay Premium ni pagos de ningún tipo.",
+  "La Colonia Hot es 100% gratis, para siempre. No hay Premium ni pagos de ningún tipo.",
   "Solo para mayores de 18 años. Al registrarte declaras tu fecha de nacimiento real.",
   "Prohibido siempre: contenido de menores de edad, contenido sin consentimiento de las personas que aparecen, y cualquier contenido ilegal. Quien lo suba pierde su cuenta de inmediato y el caso se reporta a las autoridades.",
   "Reporta lo que veas ilegal o sin consentimiento con el botón 🚩. Bloquea a quien no quieras ver.",
@@ -718,15 +718,15 @@ app.get("/api/rules", (_req, res) => res.json({ rules: [
 app.use("/api", (_req, res) => res.status(404).json({ error: "No existe." }));
 
 // ---------- PWA + estáticos ----------
-const ICONS = { 192: "iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADM0lEQVR4nO3dQXITMRBA0QnFPpw07MIZWHJTjsAilAuCSVL+tkfSvHcCWfrVPZtUHh6fnza41Ke9D8DcBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQO/4+f3H3kcYmoDe8lKPht7w4P+FnXU2mi/fvt7/JIMzgc7438gxiv4loNferkRDrwjoLx/pQ0N/8g302wVZ+CTaTKAXlw0Vo2gT0NY60NChV9i1nv/Iu+y4AV19eBwzo4OusFusnmOusyMGdLuXPmBDx1ph93ngQ+2yAwV05/FwkIyOssLuv1wOss7Wn0D7PuTyc2jxCbT7GNj9ALe28gQa6vFWHUXLTqCh6tnGO8+1LDiBRn6q9ebQahNo5Hq24Y93gaUm0ETPs8woWiSgidI5WaOhFVbYjPVs0x77lekn0ALPMPUomnsCLVDPNvmvmHUCTX3pZ006h6acQOvVs037o+abQJNe9MfNNYpmCmj5dE4mamiaFXacerapfuwcAU10odcyy0+eYIXNcpU3Mvg6Gzqgg6dzMnJD464w9ZyMfBWDBjTyle1i2AsZboUNe1ODGG2djTWB1POu0a5ooIBGu5phDXVRowQ01KWMb5zr2v8baJy7mNHun0Q7TyD1RLtf4CgrjEkJiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASARE8nnvA+zgdn+Mt/tfad2fCUQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASARE8vD4/LT3GZiYCUQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCS/AC53sTOPPpGGAAAAAElFTkSuQmCC", 512: "iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAAKN0lEQVR4nO3Zy3EbRxRAUcjlvRyptJNi8NKZOgQv5GL5I5IgMDP9uedEMASm3+VrfPr87csNgJ5fRj8AAGMIAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAGl//v7H6EeAYQSArh/TXwPI+vT525fRzwBX++nQ/+371+ufBAayAZDz2r/8VgFqBICWt6e8BpAiAITcM981gA6/AZDwwFj3kwDbswGwv8f+qbcKsD0BYHPPzHENYG8CwM6en+AawMb8BsCeDh/cfhJgPzYANnTGv+1WAfYjAOzmvEmtAWzGFRD7uGZAuwtiGwLAJi7+91wG2IArIHZw/eWM6yA2IAAsb9Qs1gBW5wqIhU0ygl0HsSgbAKuaZPrfZnoS+BABYEmzzdzZngfuIQCsZ85pO+dTwRv8BsBKlhiyfhJgFTYAlrHE9L+t85wgAKxhram61tOS5QqI2a07TN0FMTkBYGrrTv8XMsC0XAExrw2m/22Xv4ItCQCT2mlu7vS3sBNXQExn13HpLojZCABz2XX6v5AB5uEKiIlsP/1vjb+RVdgAmEJtLNoDmIENgPFq0/+W/JOZkA2AweKj0CrAQDYARopP/5tPgKFsAIxh8P2TPYAhBIABTP+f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", 180: "iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAC6ElEQVR4nO3dwW0UQRBA0QVxh0jhBjFwJFNC4GDJCOGPwNg71d3vRdDT87dqL2u/ef/54w2e8vbqAzCXOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEji+MX3r9+uPsIg4vjpoQx9PHrjD+PfIogPXz7d/ySjmBw5KoyQ0+P4cwGH93HuWvn7F3/sfjk0jmeMhAMTOXGtPG9ZHLhijovjf97xaX0ctFZe8NUesmJOmRwv+6E/ZIQcEcdrvMsT+th8rbz2K9x7v+wcx90+3Lsmsu1auefY33XFbDg5rnpV+82P3eK4/EO8UyJbrZXLyxhyhpeyyeSY9kr2mB87TI5pZdxGHukZlp8cw1/D0iNk7ckxvIzbCif8g1Unx1qXvuj8WHJyrFXGbcEDP1hvcix60Q/WGiErxbF0Fo8W6mOZtbJHGbelHmSNybHQhf69+SNkehxbZvFoeB+j18reZdzGP+DcOIZf3EuZ/JgT18rk+3o9A1fMuMlxZhm3kQ8+K46BF3RP0x5/0FqZdjUXGrJiRsQhi99N6OP6taKMJ024lovjmHAFY11+OZetlcuffCFXrZhrJocy/slV13X9dw7GEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgfp3dUHuIfX+N3HCb+uMDlI4iCJgyQOkjhI4iCJgyQOkjhI4iCJgyQOkjhI4iCJgyQOkjhI4iCJgyQOkjhI4iCJgyQOkjhI4iCJgyQOkjhI4iCJgzTi35Uzk8lBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgfpB9a6pN+Kup8EAAAAAElFTkSuQmCC" };
+const ICONS = {192: "iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADrklEQVR42u3d0VHjMBSFYaPJUEWKoQsK2S0DCqEE3qiL4YEClg1OYlvSPd//yGTAkn6de+Uk5uH9fF6AW2mmAAQCgUAgEAggEAgEAoFAAIFAIBAIBAIIBAKBQCAQQCAQaG+enj9NAoFAICFEIBAoNHuEEIFAIJ0QgUAgIQQCgUBd8kYIEQgE0gkRCAQSQiAQCNQlY4QQgUAgnRCBQCAhRCCAQF1yJTyECAQC6YQIBAIJIQIBBOqVJZkhRCAQSCdEIBAIiSFEIBBosPyICiECgUA6IQKBQEgMIQKBQKNmRkIIEQgE0gkRCARCYggRCATaYt/vmhOFQ6ixRyEj0BxrVtKhxhvXRqD/rpCnZxCo2v4u5nT9Y/yaBTt4USs51KJEcbUEumU9xlytGg618va4cgKlt2gE6r8AzvME2kuL7m5NLXfLsccdagJphgjUdboHX6QZHWo2q6FlCXTnFDuOSaDiO34uxZv1NswUgbaaVp/6SBQosHeZYsihPdAsOo5/nc08Gvs9nGJn0Hk+IoEs8+CT4L0wDtUVSPyMPxvNfKGgQOwhEDbm4+2RQOJHAgEEwlaMeCf64+2xbxU7/fn748+/Xl8YM4FAo3nz7wuYRKDr1Pnx9UdqNOYRjEBXq9NXI010HXu2/SUEmi+xN1z4ZIdCE2jzJY91qLGHQwQaZZl3+uXDHsHiBDogJNJyqLGHQzUFGjm3EZdAB6dCTgg19nCIQJUZvJTXF6hjEiSEULP5IIFAoKJFpHwVk0A6aAKBQHtswUHKR+0qJoFAIBAIBHKA3/hipriPOoFA7kcTCAQCCAQCgUAodHRoZhMSCAQCgUAgoKhAUX30RIMtm0BDPXmu8GPwlDDECBRSxeYaZjO5BphVwtZP8SCdx/rLmHF76IGQJ1DJQjbpoFrt6e5exVZewLxbotmyBpLbAxVwaPYhtPIL0LGK/fqnC2yACqewSZehRgmOOMZ3CaGQfwNVRKDRCllC8aqWQBMtSaX7WKVK2OWFOSyELv+hYndBq/VA3R2KsqdmE93RoTR7lsw3U3dyKPO/79YU6PhDWc6xKyWBjnQo1p7iJewYh5LtWZbl4f18rl2kn54/f33NbY+gW+Nf+c/g1hdopUNXaVT+Uz4EutGhyyZdVfJCvkNyWuBArokeLQ9yvogddCPxsEWN+hp/1p3oA5Y27WFqKU00JBAIBAIBBAKBQCAQCAQCCAQCgUAgEEAgEAgEAoEAAoFAIBAIBBAIBAKBQCCAQLiXbxNcWqiEZqYSAAAAAElFTkSuQmCC", 512: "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", 180: "iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADbElEQVR42u3dwXETQRCFYXlKRRQKhiwIxIQBgRCCb8Tl4sCNg7HEymJnp19//9ElS7vT/7xurVTap5fL5QS8x7AEIAfIAXKAHCAHyAFygBwgB8gBkAPkADlADpAD5AA5CvL5y6tFIAfIITzIAXJMygzhQQ6Qw+RBDpBDeJAD5Fg8J5qHBzlADpMHOUAO4UEOkGP9bOgZHuQAOUwe5AA5hAc5QI5CedAqPMgBcpg8yAFyCA9ygBwVM6BDeEgOkMPkQQ6QQ3iQA+QQHuRQV3KQjByQHOgbHuQAOYQHOUyR5CAcOYQBOZLMSBJ0hJmxQm1i/DBz8CNajjeV2FKYCcUL8GPYo8iU45oZhlNyCDZyfGjd16lKXT+GHeloo+R4cK0PKVVFP5JnjtXqUc6PoeQOPkSOexfXVZAucmRUutBZ5F/nWLAYVfwY3Wrs4mmaHJGjw/onNTos4rJlWNwPn63wo6wcYaNGrWMbdhWu8fRyuTBjBX7++CQ5UGYzDCvlrCvJ0XnUWOrch9WBmQPF5RAb5GBGjTe02grIgfs5L5Woh3SW8/PXd//+6/s3cnQ98ytO/P2AtpacabHx8Q0VGczY+x+LvlVpJ8eDBZ7gx1Is95H9TjPp/63rTi1GctQLjLYR4joHGsux0y7vEB6DGYs8ua8JTl2jCZs7Oz/MHOgnx7Q9HRwekgPN5Ji8m1PDY0U5Fpzbe55yYHIcso8jw8PMAXIgRo4P9+AD4z2vs0gOkMNbFXKAHIt2/bCxY105Gl4KIwfIAXIguHuSAzXlMJOSA+QAOUAO5A9Vw/JBcqC3HIf/+E7Yr/8UkCO1s6x/XsM6OqPybSXJjyrnkjaQHtj1N750IcuHDYeQ5KjuR63jH3nre0hn2fKi5cwe9p9jThtIb6/15PD458sV7YYun8uMRDkWCY/bL1R6gh42pcyIbSs3CjAhPLLvs5EwcxzlR3BDiRpI5/sRb4Z3K0aNHnLMDI8bT5j0AdByN+N5kNv38nn8JxI6dJPYtrLrxY9WZmTOHDv50c2MwLaysb/c1WIiP3HdQt+bDv8p+eN3pE79FlJscpx2u9FkEzNO2dc5JpQt+5uL4RfBdi1e/Hdak9sKJAfIAXKAHCAHyAFygBwAOUAOkAPkADlADpAD5AA5QA6QAyAHyAFygBwgBxbkN3BoQazkqQmWAAAAAElFTkSuQmCC"};
 app.get("/icon-:size.png", (req, res) => {
   const b64 = ICONS[req.params.size]; if (!b64) return res.status(404).end();
   res.setHeader("Content-Type", "image/png"); res.setHeader("Cache-Control", "public, max-age=604800");
   res.send(Buffer.from(b64, "base64"));
 });
 app.get("/manifest.webmanifest", (_req, res) => res.json({
-  name: "La Vecindad", short_name: "La Vecindad", start_url: "/", scope: "/", display: "standalone",
-  background_color: "#0f1115", theme_color: "#0f766e", lang: "es", dir: "ltr",
+  name: "La Colonia Hot", short_name: "La Colonia Hot", start_url: "/", scope: "/", display: "standalone",
+  background_color: "#0f1115", theme_color: "#b91c1c", lang: "es", dir: "ltr",
   description: "Red social 100% gratuita: muro, historias, amigos, grupos y mensajes. Solo 18+.",
   icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -735,4 +735,4 @@ const publicDir = path.join(__dirname, "..", "public");
 if (existsSync(publicDir)) app.use(express.static(publicDir));
 app.get("*", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
 
-app.listen(PORT, () => console.log(`La Vecindad en ${BASE} (puerto ${PORT})`));
+app.listen(PORT, () => console.log(`La Colonia Hot en ${BASE} (puerto ${PORT})`));

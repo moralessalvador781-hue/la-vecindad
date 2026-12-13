@@ -1,4 +1,4 @@
--- La Vecindad — red social 100% gratuita, solo mayores de 18 años.
+-- La Colonia Hot — red social 100% gratuita, solo mayores de 18 años.
 -- Solo social: sin pagos, sin citas, sin creadoras. Lo ilegal se reporta,
 -- se revisa en el panel del fundador y se elimina con la cuenta.
 CREATE TABLE IF NOT EXISTS users (
@@ -79,7 +79,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS studies TEXT NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS relationship TEXT NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birthday_day INT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birthday_month INT;
--- Foto de perfil en movimiento: video de 30 segundos mínimo, bucle sin sonido, máx. 60 s.
+-- Foto de perfil en movimiento: video de de 1 segundo a 1:39, bucle sin sonido.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_video_media_id INT REFERENCES media(id);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_video_duration_seconds DOUBLE PRECISION;
 -- Gente cercana: GPS opcional, guardado redondeado (~1 km), nunca exacto.
